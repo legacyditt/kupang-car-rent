@@ -26,6 +26,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useSubmitLock } from "@/hooks/useSubmitLock";
+import { ApiError, uploadAdminImage } from "@/lib/api";
+import { notifyError, notifySuccess } from "@/lib/notify";
 import type {
   CarItem,
   CarStatus,
@@ -72,6 +74,7 @@ export function CarFormDialog({
   const [capacityLabel, setCapacityLabel] = useState("7 Kursi");
   const [pricePerDay, setPricePerDay] = useState<number>(300000);
   const [imageUrl, setImageUrl] = useState("");
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [imageMeta, setImageMeta] = useState<string | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
   const [isProcessingImage, setIsProcessingImage] = useState(false);
@@ -81,6 +84,7 @@ export function CarFormDialog({
     if (!open) return;
     setImageError(null);
     setImageMeta(null);
+    setPreviewUrl(null);
     if (editingCar) {
       setName(editingCar.name);
       setTransmission(editingCar.transmission ?? "BOTH");
@@ -107,15 +111,25 @@ export function CarFormDialog({
     setIsProcessingImage(true);
     try {
       const normalized = await normalizeCarImageFile(file);
-      setImageUrl(normalized.dataUrl);
+      setPreviewUrl(normalized.dataUrl);
+      const uploaded = await uploadAdminImage(
+        "/admin/uploads/car-image",
+        normalized.file
+      );
+      setImageUrl(uploaded.url);
       setImageMeta(
-        `${normalized.originalWidth}×${normalized.originalHeight} → ${normalized.outputWidth}×${normalized.outputHeight} px`,
+        `${normalized.originalWidth}×${normalized.originalHeight} → ${normalized.outputWidth}×${normalized.outputHeight} px · Cloudinary`
       );
+      notifySuccess("Foto mobil diunggah ke Cloudinary");
     } catch (err) {
-      setImageError(
-        err instanceof Error ? err.message : "Gagal memproses foto unit.",
-      );
+      const message =
+        err instanceof ApiError || err instanceof Error
+          ? err.message
+          : "Gagal memproses foto unit.";
+      setImageError(message);
+      notifyError("Gagal mengunggah foto mobil", message);
     } finally {
+      setPreviewUrl(null);
       setIsProcessingImage(false);
     }
   };
@@ -285,18 +299,20 @@ export function CarFormDialog({
               className="sr-only"
             />
 
-            {imageUrl ? (
+            {previewUrl || imageUrl ? (
               <div className="overflow-hidden rounded-xl border border-hairline bg-obsidian">
                 <div className="flex aspect-[16/10] w-full items-center justify-center bg-white p-2">
                   <img
-                    src={imageUrl}
+                    src={previewUrl ?? imageUrl}
                     alt={name || "Preview unit"}
                     className="h-full w-full object-contain"
                   />
                 </div>
                 <div className="flex items-center justify-between gap-2 border-t border-hairline px-3 py-2">
                   <span className="font-mono text-[10px] text-brand-muted">
-                    Standar {TARGET_CANVAS_WIDTH}×{TARGET_CANVAS_HEIGHT} (16:10)
+                    {isProcessingImage
+                      ? "Mengunggah ke Cloudinary..."
+                      : `Standar ${TARGET_CANVAS_WIDTH}×${TARGET_CANVAS_HEIGHT} (16:10)`}
                   </span>
                   <Button
                     type="button"
@@ -307,7 +323,7 @@ export function CarFormDialog({
                     className="h-7 border-gold/30 bg-carbon font-mono text-[10px] text-gold hover:border-gold hover:text-gold"
                   >
                     <Upload className="h-3 w-3" aria-hidden="true" />
-                    {isProcessingImage ? "Memproses..." : "Ganti Foto"}
+                    {isProcessingImage ? "Mengunggah..." : "Ganti Foto"}
                   </Button>
                 </div>
               </div>
@@ -321,7 +337,7 @@ export function CarFormDialog({
                 <ImagePlus className="h-6 w-6 text-gold" aria-hidden="true" />
                 <span className="font-display text-xs font-bold text-white">
                   {isProcessingImage
-                    ? "Menyesuaikan ukuran foto..."
+                    ? "Mengunggah ke Cloudinary..."
                     : "Pilih atau Upload Foto Mobil"}
                 </span>
                 <span className="font-mono text-[10px] text-brand-muted">
