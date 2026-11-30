@@ -20,7 +20,10 @@ import {
   getAllowedPaymentStatuses,
   MAX_PUBLIC_BOOKING_DAYS,
 } from "./booking.domain.js";
-import { BookingRepository } from "./booking.repository.js";
+import {
+  BookingRepository,
+  type BookingListRow,
+} from "./booking.repository.js";
 import type {
   AdminCreateBookingInput,
   CreatePublicBookingInput,
@@ -64,7 +67,7 @@ export type PublicBookingDto = Omit<
   "internalNote" | "carUnitId" | "carUnitLabel"
 >;
 
-function toBookingDto(b: Booking): BookingDto {
+function toBookingDto(b: Booking | BookingListRow): BookingDto {
   return {
     id: b.id,
     bookingCode: b.bookingCode,
@@ -316,12 +319,25 @@ export class BookingService {
     return toPublicBookingDto(found);
   }
 
-  async listAdminBookings(query: ListBookingsQuery): Promise<BookingDto[]> {
-    const rows = await this.repo.listAll({
+  async listAdminBookings(query: ListBookingsQuery): Promise<{
+    items: BookingDto[];
+    meta: { page: number; limit: number; total: number; totalPages: number };
+  }> {
+    const { rows, total, page, limit } = await this.repo.listAll({
       ...(query.status !== "ALL" ? { status: query.status } : {}),
       query: query.q,
+      page: query.page,
+      limit: query.limit,
     });
-    return rows.map(toBookingDto);
+    return {
+      items: rows.map(toBookingDto),
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+      },
+    };
   }
 
   async getAdminBookingById(id: string): Promise<BookingDto> {

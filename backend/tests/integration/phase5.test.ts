@@ -170,6 +170,23 @@ describe("Phase 5: Calendar, Finance, Dashboard & Testimonials API", () => {
     expect(res.body.data.availableMonths).toContain("2099-11");
   });
 
+  it("GET /api/v1/admin/bookings supports pagination meta with limit & page", async () => {
+    const cookies = await loginAsAdmin();
+
+    const res = await request(app)
+      .get("/api/v1/admin/bookings?limit=1&page=1")
+      .set("Cookie", cookies);
+
+    expect(res.status).toBe(200);
+    expect(Array.isArray(res.body.data)).toBe(true);
+    expect(res.body.data).toHaveLength(1);
+    expect(res.body.meta).toMatchObject({
+      page: 1,
+      limit: 1,
+    });
+    expect(res.body.meta.total).toBeGreaterThanOrEqual(3);
+  });
+
   it("handles public testimonial eligibility, single submit for COMPLETED, and admin moderation", async () => {
     // 1. Ineligible when PENDING
     const badElig = await request(app).get(

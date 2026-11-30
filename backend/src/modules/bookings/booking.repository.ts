@@ -13,6 +13,38 @@ import type {
 
 type DbClient = PrismaClient | Prisma.TransactionClient;
 
+export const BOOKING_LIST_SELECT = {
+  id: true,
+  bookingCode: true,
+  customerName: true,
+  customerPhone: true,
+  carId: true,
+  carNameSnapshot: true,
+  carUnitId: true,
+  carUnitLabelSnapshot: true,
+  startDate: true,
+  endDate: true,
+  totalDays: true,
+  serviceType: true,
+  transmissionPreference: true,
+  pickupLocation: true,
+  customerNotes: true,
+  pricePerDaySnapshot: true,
+  estimatedPrice: true,
+  additionalFee: true,
+  finalPrice: true,
+  paymentScheme: true,
+  paymentStatus: true,
+  paidAmount: true,
+  status: true,
+  internalNote: true,
+  createdAt: true,
+} satisfies Prisma.BookingSelect;
+
+export type BookingListRow = Prisma.BookingGetPayload<{
+  select: typeof BOOKING_LIST_SELECT;
+}>;
+
 export class BookingRepository {
   constructor(private readonly prisma: PrismaClient) {}
 
@@ -81,26 +113,43 @@ export class BookingRepository {
     return db.booking.findUnique({ where: { idempotencyKey } });
   }
 
-  listAll(
-    filter: { status?: BookingStatus; query?: string },
+  async listAll(
+    filter: {
+      status?: BookingStatus;
+      query?: string;
+      page?: number;
+      limit?: number;
+    },
     db: DbClient = this.prisma
-  ): Promise<Booking[]> {
+  ): Promise<{ rows: BookingListRow[]; total: number; page: number; limit: number }> {
     const q = filter.query?.trim();
-    return db.booking.findMany({
-      where: {
-        ...(filter.status ? { status: filter.status } : {}),
-        ...(q
-          ? {
-              OR: [
-                { bookingCode: { contains: q, mode: "insensitive" } },
-                { customerName: { contains: q, mode: "insensitive" } },
-                { carNameSnapshot: { contains: q, mode: "insensitive" } },
-              ],
-            }
-          : {}),
-      },
-      orderBy: { createdAt: "desc" },
-    });
+    const page = Math.max(1, filter.page ?? 1);
+    const limit = Math.min(200, Math.max(1, filter.limit ?? 100));
+    const where: Prisma.BookingWhereInput = {
+      ...(filter.status ? { status: filter.status } : {}),
+      ...(q
+        ? {
+            OR: [
+              { bookingCode: { contains: q, mode: "insensitive" } },
+              { customerName: { contains: q, mode: "insensitive" } },
+              { carNameSnapshot: { contains: q, mode: "insensitive" } },
+            ],
+          }
+        : {}),
+    };
+
+    const [rows, total] = await Promise.all([
+      db.booking.findMany({
+        where,
+        select: BOOKING_LIST_SELECT,
+        orderBy: { createdAt: "desc" },
+        take: limit,
+        skip: (page - 1) * limit,
+      }),
+      db.booking.count({ where }),
+    ]);
+
+    return { rows, total, page, limit };
   }
 
   countByCodePrefix(prefix: string, db: DbClient = this.prisma): Promise<number> {
