@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 import { AvailabilityCalendar } from "@/features/cars/components/AvailabilityCalendar";
 import { useSubmitLock } from "@/hooks/useSubmitLock";
 import {
@@ -74,7 +75,7 @@ export function AddBookingDialog({
   const [viewDate, setViewDate] = useState(
     () => new Date(today.getFullYear(), today.getMonth(), 1)
   );
-  const [finalPriceInput, setFinalPriceInput] = useState("0");
+  const [finalPriceInput, setFinalPriceInput] = useState<number>(0);
   const [isPriceOverridden, setIsPriceOverridden] = useState(false);
   const [internalNote, setInternalNote] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -102,7 +103,7 @@ export function AddBookingDialog({
     }
     setIsCalendarOpen(false);
     setIsPriceOverridden(false);
-    setFinalPriceInput("0");
+    setFinalPriceInput(0);
     setInternalNote("");
     setErrorMsg(null);
   }, [open, cars, today, initialCarId, initialDate]);
@@ -137,7 +138,7 @@ export function AddBookingDialog({
 
   useEffect(() => {
     if (!isPriceOverridden) {
-      setFinalPriceInput(String(estimatedPrice));
+      setFinalPriceInput(estimatedPrice);
     }
   }, [estimatedPrice, isPriceOverridden]);
 
@@ -187,7 +188,6 @@ export function AddBookingDialog({
     }
 
     await runWithLock(async () => {
-      const parsedFinalPrice = Number(finalPriceInput);
       const result = await onCreateBooking({
         customerName,
         customerPhone,
@@ -200,8 +200,8 @@ export function AddBookingDialog({
         transmissionPreference,
         paymentScheme: canUseDownPayment(totalDays) ? paymentScheme : "FULL",
         finalPrice:
-          Number.isFinite(parsedFinalPrice) && parsedFinalPrice >= 0
-            ? parsedFinalPrice
+          Number.isFinite(finalPriceInput) && finalPriceInput >= 0
+            ? finalPriceInput
             : estimatedPrice,
         internalNote,
       });
@@ -467,15 +467,13 @@ export function AddBookingDialog({
               >
                 Harga Final (Rp)
               </Label>
-              <Input
+              <RupiahInput
                 id="add-booking-final-price"
-                type="number"
                 min={0}
-                step={25000}
                 value={finalPriceInput}
-                onChange={(e) => {
+                onValueChange={(next) => {
                   setIsPriceOverridden(true);
-                  setFinalPriceInput(e.target.value);
+                  setFinalPriceInput(next);
                 }}
                 className="h-9 border-gold/35 bg-carbon font-mono text-xs font-bold text-gold focus-visible:border-gold focus-visible:ring-0"
               />

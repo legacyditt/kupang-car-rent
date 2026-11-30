@@ -17,6 +17,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 import {
   Select,
   SelectContent,
@@ -69,7 +70,7 @@ export function CarFormDialog({
   const [name, setName] = useState("");
   const [transmission, setTransmission] = useState<CarTransmission>("BOTH");
   const [capacityLabel, setCapacityLabel] = useState("7 Kursi");
-  const [pricePerDay, setPricePerDay] = useState("300000");
+  const [pricePerDay, setPricePerDay] = useState<number>(300000);
   const [imageUrl, setImageUrl] = useState("");
   const [imageMeta, setImageMeta] = useState<string | null>(null);
   const [imageError, setImageError] = useState<string | null>(null);
@@ -84,14 +85,14 @@ export function CarFormDialog({
       setName(editingCar.name);
       setTransmission(editingCar.transmission ?? "BOTH");
       setCapacityLabel(editingCar.capacityLabel);
-      setPricePerDay(String(editingCar.pricePerDay));
+      setPricePerDay(editingCar.pricePerDay);
       setImageUrl(editingCar.imageUrl);
       setStatus(editingCar.status);
     } else {
       setName("");
       setTransmission("BOTH");
       setCapacityLabel("7 Kursi");
-      setPricePerDay("300000");
+      setPricePerDay(300000);
       setImageUrl("");
       setStatus("AVAILABLE");
     }
@@ -129,7 +130,7 @@ export function CarFormDialog({
     }
 
     await runWithLock(async () => {
-      const parsedPrice = Math.max(50000, Number(pricePerDay) || 300000);
+      const parsedPrice = Math.max(50000, pricePerDay || 300000);
 
       await Promise.resolve(
         onSave({
@@ -227,14 +228,12 @@ export function CarFormDialog({
               >
                 Harga / Hari (Rp)
               </Label>
-              <Input
+              <RupiahInput
                 id="car-price"
-                type="number"
                 min={50000}
-                step={25000}
                 required
                 value={pricePerDay}
-                onChange={(e) => setPricePerDay(e.target.value)}
+                onValueChange={setPricePerDay}
                 className="border-hairline bg-obsidian font-mono text-gold focus-visible:border-gold focus-visible:ring-0"
               />
             </div>

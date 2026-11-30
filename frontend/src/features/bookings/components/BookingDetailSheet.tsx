@@ -8,6 +8,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RupiahInput } from "@/components/ui/rupiah-input";
 import {
   Sheet,
   SheetContent,
@@ -79,7 +80,7 @@ export function BookingDetailSheet({
   onUpdatePayment,
   onExtendBooking,
 }: BookingDetailSheetProps) {
-  const [finalPrice, setFinalPrice] = useState("0");
+  const [finalPrice, setFinalPrice] = useState<number>(0);
   const [internalNote, setInternalNote] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -116,7 +117,7 @@ export function BookingDetailSheet({
 
   useEffect(() => {
     if (!booking) return;
-    setFinalPrice(String(booking.finalPrice));
+    setFinalPrice(booking.finalPrice);
     setInternalNote(booking.internalNote);
     setActionError(null);
     setIsEditing(false);
@@ -138,7 +139,10 @@ export function BookingDetailSheet({
   const isPending = booking.status === "PENDING";
   const isEditable =
     booking.status === "PENDING" || booking.status === "CONFIRMED";
-  const parsedPrice = Math.max(0, Number(finalPrice) || booking.finalPrice);
+  const parsedPrice = Math.max(
+    0,
+    Number.isFinite(finalPrice) ? finalPrice : booking.finalPrice
+  );
 
   const handleSaveEdit = async () => {
     setActionError(null);
@@ -406,14 +410,12 @@ export function BookingDetailSheet({
               Harga Final (Rp)
               {isEditable ? " — Editable" : ""}
             </Label>
-            <Input
+            <RupiahInput
               id="booking-final-price"
-              type="number"
               min={0}
-              step={25000}
               disabled={!isEditable}
               value={finalPrice}
-              onChange={(e) => setFinalPrice(e.target.value)}
+              onValueChange={setFinalPrice}
               className="border-gold/35 bg-obsidian font-mono text-sm font-bold text-gold focus-visible:border-gold focus-visible:ring-0 disabled:opacity-70"
             />
           </div>
