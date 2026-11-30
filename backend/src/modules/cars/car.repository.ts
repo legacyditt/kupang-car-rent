@@ -50,6 +50,7 @@ export class CarRepository {
     return this.prisma.booking.findMany({
       where: {
         carId: { in: carIds },
+        isExternalUnit: false,
         status: { in: ["CONFIRMED", "IN_PROGRESS"] },
       },
       select: {
@@ -146,19 +147,39 @@ export class CarRepository {
   createUnit(data: {
     carId: string;
     label: string;
-    plateNumber: string;
+    plateNumber: string | null;
     transmission: TransmissionPreference;
+    ownership?: "OWNED" | "PARTNER";
+    partnerName?: string | null;
     status: CarStatus;
   }): Promise<CarUnit> {
     return this.prisma.carUnit.create({ data });
+  }
+
+  createUnitsBatch(
+    items: Array<{
+      carId: string;
+      label: string;
+      plateNumber: string | null;
+      transmission: TransmissionPreference;
+      ownership: "OWNED" | "PARTNER";
+      partnerName: string | null;
+      status: CarStatus;
+    }>
+  ): Promise<CarUnit[]> {
+    return this.prisma.$transaction(
+      items.map((data) => this.prisma.carUnit.create({ data }))
+    );
   }
 
   updateUnit(
     id: string,
     data: Partial<{
       label: string;
-      plateNumber: string;
+      plateNumber: string | null;
       transmission: TransmissionPreference;
+      ownership: "OWNED" | "PARTNER";
+      partnerName: string | null;
       status: CarStatus;
     }>
   ): Promise<CarUnit> {

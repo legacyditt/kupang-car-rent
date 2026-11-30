@@ -64,7 +64,13 @@ export function useBookingMutations(knownBookings?: BookingItem[]) {
   const changeStatus = async (
     bookingId: string,
     nextStatus: BookingStatus,
-    updates?: { finalPrice?: number; internalNote?: string; carUnitId?: string }
+    updates?: {
+      finalPrice?: number;
+      internalNote?: string;
+      carUnitId?: string;
+      useExternalUnit?: boolean;
+      externalUnitLabel?: string;
+    }
   ): Promise<{ ok: true } | { ok: false; error: string }> => {
     try {
       await apiFetch<BookingItem>(`/admin/bookings/${bookingId}/status`, {

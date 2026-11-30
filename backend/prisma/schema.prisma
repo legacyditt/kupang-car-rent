@@ -81,6 +81,11 @@ enum CarStatus {
   INACTIVE
 }
 
+enum CarUnitOwnership {
+  OWNED
+  PARTNER
+}
+
 enum RentalServiceType {
   SELF_DRIVE
   WITH_DRIVER
@@ -141,8 +146,10 @@ model CarUnit {
   carId        String
   car          Car                    @relation(fields: [carId], references: [id], onDelete: Cascade)
   label        String
-  plateNumber  String                 @unique
+  plateNumber  String?                @unique
   transmission TransmissionPreference @default(MANUAL)
+  ownership    CarUnitOwnership       @default(OWNED)
+  partnerName  String?
   status       CarStatus              @default(AVAILABLE)
   bookings     Booking[]
   createdAt    DateTime               @default(now())
@@ -159,6 +166,7 @@ model Booking {
   car                    Car                    @relation(fields: [carId], references: [id], onDelete: Restrict)
   carUnitId              String?
   carUnit                CarUnit?               @relation(fields: [carUnitId], references: [id], onDelete: Restrict)
+  isExternalUnit         Boolean                @default(false)
   carNameSnapshot        String
   carUnitLabelSnapshot   String?
   customerName        String

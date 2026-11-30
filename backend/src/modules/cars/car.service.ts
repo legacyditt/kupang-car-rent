@@ -1,6 +1,7 @@
 import type {
   CarStatus,
   CarUnit,
+  CarUnitOwnership,
   TransmissionPreference,
 } from "../../generated/prisma/client.js";
 import { AppError } from "../../utils/AppError.js";
@@ -11,6 +12,7 @@ import {
 import { CarRepository, type CarWithUnits } from "./car.repository.js";
 import type {
   AvailabilityQuery,
+  BatchCreateCarUnitsInput,
   CreateCarInput,
   CreateCarUnitInput,
   UpdateCarInput,
@@ -21,8 +23,10 @@ export interface CarUnitDto {
   id: string;
   carId: string;
   label: string;
-  plateNumber: string;
+  plateNumber: string | null;
   transmission: TransmissionPreference;
+  ownership: CarUnitOwnership;
+  partnerName: string | null;
   status: CarStatus;
 }
 
@@ -145,10 +149,36 @@ function toUnitDto(u: CarUnit): CarUnitDto {
     id: u.id,
     carId: u.carId,
     label: u.label,
-    plateNumber: u.plateNumber,
+    plateNumber: u.plateNumber ?? null,
     transmission: u.transmission,
+    ownership: u.ownership,
+    partnerName: u.partnerName ?? null,
     status: u.status,
   };
+}
+
+function buildNextUnitLabels(
+  carName: string,
+  existingLabels: string[],
+  count: number,
+  prefix?: string
+): string[] {
+  const base =
+    prefix?.trim() ||
+    carName.replace(/^(Toyota|Honda|Daihatsu|Suzuki|Mitsubishi)\s+/i, "").trim() ||
+    carName;
+  const existingSet = new Set(existingLabels.map((l) => l.toLowerCase()));
+  const labels: string[] = [];
+  let num = 1;
+  while (labels.length < count) {
+    const candidate = `${base} #${num}`;
+    if (!existingSet.has(candidate.toLowerCase())) {
+      labels.push(candidate);
+      existingSet.add(candidate.toLowerCase());
+    }
+    num += 1;
+  }
+  return labels;
 }
 
 function toCarDto(
@@ -361,14 +391,59 @@ export class CarService {
       throw new AppError(404, "CAR_NOT_FOUND", "Model mobil tidak ditemukan.");
     }
 
+    const label =
+      input.label ??
+      buildNextUnitLabels(
+        car.name,
+        car.units.map((u) => u.label),
+        1
+      )[0] ??
+      `${car.name} #1`;
+
     const unit = await this.repo.createUnit({
       carId,
-      label: input.label,
-      plateNumber: input.plateNumber,
+      label,
+      plateNumber: input.plateNumber ?? null,
       transmission: input.transmission,
+      ownership: input.ownership,
+      partnerName: input.ownership === "PARTNER" ? (input.partnerName ?? null) : null,
       status: input.status,
     });
     return toUnitDto(unit);
+  }
+
+  async addUnitsBatch(
+    carId: string,
+    input: BatchCreateCarUnitsInput
+  ): Promise<CarUnitDto[]> {
+    const car = await this.repo.findById(carId);
+    if (!car) {
+      throw new AppError(404, "CAR_NOT_FOUND", "Model mobil tidak ditemukan.");
+    }
+
+    const labels = buildNextUnitLabels(
+      car.name,
+      car.units.map((u) => u.label),
+      input.count,
+      input.labelPrefix
+    );
+
+    const partnerName =
+      input.ownership === "PARTNER" ? (input.partnerName ?? null) : null;
+
+    const units = await this.repo.createUnitsBatch(
+      labels.map((label) => ({
+        carId,
+        label,
+        plateNumber: null,
+        transmission: input.transmission,
+        ownership: input.ownership,
+        partnerName,
+        status: input.status,
+      }))
+    );
+
+    return units.map(toUnitDto);
   }
 
   async updateUnit(
@@ -388,6 +463,12 @@ export class CarService {
       ...(input.transmission !== undefined
         ? { transmission: input.transmission }
         : {}),
+      ...(input.ownership !== undefined ? { ownership: input.ownership } : {}),
+      ...(input.partnerName !== undefined
+        ? { partnerName: input.partnerName }
+        : input.ownership === "OWNED"
+          ? { partnerName: null }
+          : {}),
       ...(input.status !== undefined ? { status: input.status } : {}),
     });
     return toUnitDto(updated);

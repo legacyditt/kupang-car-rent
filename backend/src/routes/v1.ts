@@ -28,6 +28,7 @@ import { CarController } from "../modules/cars/car.controller.js";
 import { CarRepository } from "../modules/cars/car.repository.js";
 import {
   availabilityQuerySchema,
+  batchCreateCarUnitsSchema,
   createCarSchema,
   createCarUnitSchema,
   updateCarSchema,
@@ -216,6 +217,12 @@ export function createV1Router(deps: V1RouterDeps = {}): Router {
         requireAdmin,
         validateBody(createCarUnitSchema),
         carController.addCarUnit
+      );
+      router.post(
+        "/admin/cars/:id/units/batch",
+        requireAdmin,
+        validateBody(batchCreateCarUnitsSchema),
+        carController.addCarUnitsBatch
       );
       router.patch(
         "/admin/car-units/:unitId",

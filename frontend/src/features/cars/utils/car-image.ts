@@ -17,6 +17,7 @@ export type ValidationResult = { ok: true } | { ok: false; error: string };
 
 export interface NormalizedCarImage {
   dataUrl: string;
+  file: File;
   originalWidth: number;
   originalHeight: number;
   outputWidth: number;
@@ -121,8 +122,27 @@ export async function normalizeCarImageFile(
     ctx.drawImage(img, x, y, width, height);
 
     const dataUrl = canvas.toDataURL("image/jpeg", 0.88);
+    const blob = await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(
+        (result) => {
+          if (result) {
+            resolve(result);
+            return;
+          }
+          reject(new Error("Gagal mengonversi kanvas foto unit."));
+        },
+        "image/jpeg",
+        0.88
+      );
+    });
+    const baseName = file.name.replace(/\.[^.]+$/, "") || "car-unit";
+    const normalizedFile = new File([blob], `${baseName}.jpg`, {
+      type: "image/jpeg",
+    });
+
     return {
       dataUrl,
+      file: normalizedFile,
       originalWidth: img.naturalWidth,
       originalHeight: img.naturalHeight,
       outputWidth: TARGET_CANVAS_WIDTH,

@@ -1,6 +1,7 @@
 import type { Request, Response } from "express";
 import type {
   AvailabilityQuery,
+  BatchCreateCarUnitsInput,
   CreateCarInput,
   CreateCarUnitInput,
   UpdateCarInput,
@@ -59,6 +60,13 @@ export class CarController {
     const carId = String(req.params.id ?? "");
     const input = req.body as CreateCarUnitInput;
     const data = await this.service.addUnit(carId, input);
+    res.status(201).json({ data });
+  };
+
+  addCarUnitsBatch = async (req: Request, res: Response): Promise<void> => {
+    const carId = String(req.params.id ?? "");
+    const input = req.body as BatchCreateCarUnitsInput;
+    const data = await this.service.addUnitsBatch(carId, input);
     res.status(201).json({ data });
   };
 

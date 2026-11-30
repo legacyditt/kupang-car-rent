@@ -43,6 +43,7 @@ export interface BookingDto {
   carName: string;
   carUnitId: string | null;
   carUnitLabel: string | null;
+  isExternalUnit: boolean;
   startDate: string;
   endDate: string;
   totalDays: number;
@@ -64,8 +65,15 @@ export interface BookingDto {
 
 export type PublicBookingDto = Omit<
   BookingDto,
-  "internalNote" | "carUnitId" | "carUnitLabel"
+  "internalNote" | "carUnitId" | "carUnitLabel" | "isExternalUnit"
 >;
+
+function formatUnitLabel(unit: {
+  label: string;
+  plateNumber: string | null;
+}): string {
+  return unit.plateNumber ? `${unit.label} (${unit.plateNumber})` : unit.label;
+}
 
 function toBookingDto(b: Booking | BookingListRow): BookingDto {
   return {
@@ -77,6 +85,7 @@ function toBookingDto(b: Booking | BookingListRow): BookingDto {
     carName: b.carNameSnapshot,
     carUnitId: b.carUnitId,
     carUnitLabel: b.carUnitLabelSnapshot,
+    isExternalUnit: b.isExternalUnit,
     startDate: formatUtcDateYyyyMmDd(b.startDate),
     endDate: formatUtcDateYyyyMmDd(b.endDate),
     totalDays: b.totalDays,
@@ -102,6 +111,7 @@ function toPublicBookingDto(b: Booking): PublicBookingDto {
     internalNote: _n,
     carUnitId: _uid,
     carUnitLabel: _ulbl,
+    isExternalUnit: _ext,
     ...pub
   } = toBookingDto(b);
   return pub;
@@ -452,7 +462,7 @@ export class BookingService {
           );
         }
         nextCarUnitId = chosenUnit.id;
-        nextUnitLabel = `${chosenUnit.label} (${chosenUnit.plateNumber})`;
+        nextUnitLabel = formatUnitLabel(chosenUnit);
       }
 
       if (target.status === "CONFIRMED" && nextCarUnitId) {
@@ -544,78 +554,101 @@ export class BookingService {
 
       let assignedUnitId: string | undefined;
       let assignedUnitLabel: string | undefined;
+      let assignedExternalUnit = false;
 
       if (input.status === "CONFIRMED") {
         const car = await this.repo.findCarById(target.carId, tx);
-        if (!car || car.status === "MAINTENANCE" || car.status === "INACTIVE") {
+        if (!car || car.status === "INACTIVE") {
           throw new AppError(
             409,
             "CAR_UNAVAILABLE",
-            "Unit sedang dalam perawatan atau nonaktif."
+            "Unit sedang nonaktif."
           );
         }
 
-        const units = await this.repo.findCarUnits(target.carId, tx);
-        const availableUnits = units.filter((u) => u.status === "AVAILABLE");
-
-        if (input.carUnitId) {
-          const chosen = availableUnits.find((u) => u.id === input.carUnitId);
-          if (!chosen) {
+        if (input.useExternalUnit) {
+          const customLabel = input.externalUnitLabel?.trim();
+          assignedExternalUnit = true;
+          assignedUnitLabel = customLabel
+            ? customLabel.toLowerCase().startsWith("rekanan")
+              ? customLabel
+              : `Rekanan: ${customLabel}`
+            : `Rekanan: ${car.name}`;
+        } else {
+          if (car.status === "MAINTENANCE") {
             throw new AppError(
               409,
               "CAR_UNAVAILABLE",
-              "Unit fisik yang dipilih tidak tersedia atau sedang perawatan."
+              "Unit sedang dalam perawatan atau nonaktif."
             );
           }
-          const conflict = await this.repo.findScheduleConflict(
-            {
-              excludeBookingId: target.id,
-              carId: target.carId,
-              carUnitId: chosen.id,
-              startDate: target.startDate,
-              endDate: target.endDate,
-            },
-            tx
-          );
-          if (conflict) {
-            throw new AppError(
-              409,
-              "SCHEDULE_CONFLICT",
-              `Jadwal unit ${chosen.label} (${chosen.plateNumber}) bentrok dengan ${conflict.bookingCode}.`
-            );
-          }
-          assignedUnitId = chosen.id;
-          assignedUnitLabel = `${chosen.label} (${chosen.plateNumber})`;
-        } else {
-          // Auto-assign free AVAILABLE unit (prefer matching transmissionPreference)
-          const busyIds = await this.repo.findBusyUnitIds(
-            {
-              excludeBookingId: target.id,
-              unitIds: availableUnits.map((u) => u.id),
-              startDate: target.startDate,
-              endDate: target.endDate,
-            },
-            tx
-          );
-          const freeUnits = availableUnits.filter((u) => !busyIds.has(u.id));
-          const picked =
-            freeUnits.find(
-              (u) => u.transmission === target.transmissionPreference
-            ) ?? freeUnits[0];
 
-          if (!picked) {
-            throw new AppError(
-              409,
-              "SCHEDULE_CONFLICT",
-              "Semua unit fisik untuk model ini sudah dipesan pada tanggal tersebut."
+          const units = await this.repo.findCarUnits(target.carId, tx);
+          const availableUnits = units.filter((u) => u.status === "AVAILABLE");
+
+          if (input.carUnitId) {
+            const chosen = availableUnits.find((u) => u.id === input.carUnitId);
+            if (!chosen) {
+              throw new AppError(
+                409,
+                "CAR_UNAVAILABLE",
+                "Unit fisik yang dipilih tidak tersedia atau sedang perawatan."
+              );
+            }
+            const conflict = await this.repo.findScheduleConflict(
+              {
+                excludeBookingId: target.id,
+                carId: target.carId,
+                carUnitId: chosen.id,
+                startDate: target.startDate,
+                endDate: target.endDate,
+              },
+              tx
             );
+            if (conflict) {
+              throw new AppError(
+                409,
+                "SCHEDULE_CONFLICT",
+                `Jadwal unit ${formatUnitLabel(chosen)} bentrok dengan ${conflict.bookingCode}.`
+              );
+            }
+            assignedUnitId = chosen.id;
+            assignedUnitLabel = formatUnitLabel(chosen);
+          } else {
+            // Auto-assign free AVAILABLE unit (prefer matching transmissionPreference)
+            const busyIds = await this.repo.findBusyUnitIds(
+              {
+                excludeBookingId: target.id,
+                unitIds: availableUnits.map((u) => u.id),
+                startDate: target.startDate,
+                endDate: target.endDate,
+              },
+              tx
+            );
+            const freeUnits = availableUnits.filter((u) => !busyIds.has(u.id));
+            const picked =
+              freeUnits.find(
+                (u) => u.transmission === target.transmissionPreference
+              ) ?? freeUnits[0];
+
+            if (!picked) {
+              throw new AppError(
+                409,
+                "SCHEDULE_CONFLICT",
+                "Semua unit fisik untuk model ini sudah dipesan pada tanggal tersebut."
+              );
+            }
+            assignedUnitId = picked.id;
+            assignedUnitLabel = formatUnitLabel(picked);
           }
-          assignedUnitId = picked.id;
-          assignedUnitLabel = `${picked.label} (${picked.plateNumber})`;
         }
       }
 
-      if (input.status === "IN_PROGRESS" && !target.carUnitId) {
+      if (
+        input.status === "IN_PROGRESS" &&
+        !target.carUnitId &&
+        !target.isExternalUnit
+      ) {
         throw new AppError(
           409,
           "CAR_UNIT_REQUIRED",
@@ -663,12 +696,19 @@ export class BookingService {
         id,
         {
           status: input.status,
-          ...(assignedUnitId
+          ...(assignedExternalUnit
             ? {
-                carUnit: { connect: { id: assignedUnitId } },
+                carUnit: { disconnect: true },
+                isExternalUnit: true,
                 carUnitLabelSnapshot: assignedUnitLabel,
               }
-            : {}),
+            : assignedUnitId
+              ? {
+                  carUnit: { connect: { id: assignedUnitId } },
+                  isExternalUnit: false,
+                  carUnitLabelSnapshot: assignedUnitLabel,
+                }
+              : {}),
           ...(input.finalPrice !== undefined
             ? { finalPrice: input.finalPrice }
             : {}),
