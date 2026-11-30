@@ -1,6 +1,7 @@
 import { ChevronLeft, ChevronRight, Plus, Wrench } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { AdminCalendarSkeleton } from "@/features/admin-dashboard/components/AdminSkeletons";
 import { AddBookingDialog } from "@/features/bookings/components/AddBookingDialog";
 import { BookingDetailSheet } from "@/features/bookings/components/BookingDetailSheet";
 import { useAdminBookings } from "@/features/bookings/hooks/useAdminBookings";
@@ -42,6 +43,7 @@ function getTodayYyyymmdd(): string {
 export function AdminCalendarPage() {
   const {
     bookings,
+    isLoading: isBookingsLoading,
     selectedBooking,
     selectedConflict,
     setSelectedId,
@@ -52,7 +54,8 @@ export function AdminCalendarPage() {
     updatePayment,
     extendBooking,
   } = useAdminBookings();
-  const { cars } = useAdminCars();
+  const { cars, isLoading: isCarsLoading } = useAdminCars();
+  const isLoading = isBookingsLoading || isCarsLoading;
   const todayStr = useMemo(() => getTodayYyyymmdd(), []);
 
   const [viewDate, setViewDate] = useState(() => {
@@ -131,8 +134,12 @@ export function AdminCalendarPage() {
         </div>
       </div>
 
-      {/* Unit Filter Pills */}
-      <div className="flex flex-wrap gap-2">
+      {isLoading ? (
+        <AdminCalendarSkeleton />
+      ) : (
+        <>
+          {/* Unit Filter Pills */}
+          <div className="flex flex-wrap gap-2">
         <button
           type="button"
           onClick={() => setCarFilter("ALL")}
@@ -274,6 +281,8 @@ export function AdminCalendarPage() {
           ))}
         </div>
       </div>
+        </>
+      )}
 
       <BookingDetailSheet
         booking={selectedBooking}

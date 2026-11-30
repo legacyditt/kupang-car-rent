@@ -2,6 +2,7 @@ import { FileSpreadsheet, FileText, Wallet } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { AdminFinanceSkeleton } from "@/features/admin-dashboard/components/AdminSkeletons";
 import { useAdminBookings } from "@/features/bookings/hooks/useAdminBookings";
 import { useBusinessProfile } from "@/features/business-profile/hooks/useBusinessProfile";
 import {
@@ -18,7 +19,7 @@ import { cn, formatRupiah } from "@/lib/utils";
 
 /** Halaman 05 / Keuangan: rekap pemasukan booking (DP_PAID & PAID), filter periode, serta export Excel & PDF. */
 export function AdminFinancePage() {
-  const { bookings } = useAdminBookings();
+  const { bookings, isLoading } = useAdminBookings();
   const { profile } = useBusinessProfile();
   const [monthFilter, setMonthFilter] = useState<string>("ALL");
 
@@ -97,8 +98,12 @@ export function AdminFinancePage() {
         </div>
       </div>
 
-      {/* KPI Summary */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {isLoading ? (
+        <AdminFinanceSkeleton />
+      ) : (
+        <>
+          {/* KPI Summary */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card className="rounded-2xl border-gold/30 bg-carbon py-0 text-white">
           <CardContent className="p-5">
             <p className="font-mono text-[10px] tracking-wider text-brand-muted uppercase">
@@ -235,6 +240,8 @@ export function AdminFinancePage() {
             </tfoot>
           </table>
         </div>
+      )}
+        </>
       )}
     </div>
   );
