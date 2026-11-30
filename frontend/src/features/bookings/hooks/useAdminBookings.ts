@@ -25,6 +25,9 @@ import {
 } from "../utils/booking-admin";
 
 export const ADMIN_BOOKINGS_QUERY_KEY = ["admin-bookings"] as const;
+const ADMIN_DASHBOARD_QUERY_KEY = ["admin-dashboard"] as const;
+const ADMIN_FINANCE_QUERY_KEY = ["admin-finance"] as const;
+const ADMIN_CALENDAR_QUERY_KEY = ["admin-calendar"] as const;
 
 function failMutation(
   err: unknown,
@@ -36,44 +39,27 @@ function failMutation(
   return { ok: false, error: message };
 }
 
-export function useAdminBookings() {
+export function useBookingMutations(knownBookings?: BookingItem[]) {
   const qc = useQueryClient();
-  const [statusFilter, setStatusFilter] = useState<BookingFilterTab>("ALL");
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
 
-  const { data: bookings = [], isLoading } = useQuery({
-    queryKey: ADMIN_BOOKINGS_QUERY_KEY,
-    queryFn: () => apiFetch<BookingItem[]>("/admin/bookings"),
-  });
-
-  const invalidateAll = async () => {
+  /** Invalidates booking-derived views without refetching car catalog/public availability. */
+  const invalidateBookingViews = async () => {
     await Promise.all([
       qc.invalidateQueries({ queryKey: ADMIN_BOOKINGS_QUERY_KEY }),
-      qc.invalidateQueries({ queryKey: ADMIN_CARS_QUERY_KEY }),
-      qc.invalidateQueries({ queryKey: PUBLIC_CARS_QUERY_KEY }),
-      qc.invalidateQueries({ queryKey: ["admin-dashboard"] }),
+      qc.invalidateQueries({ queryKey: ADMIN_DASHBOARD_QUERY_KEY }),
+      qc.invalidateQueries({ queryKey: ADMIN_FINANCE_QUERY_KEY }),
+      qc.invalidateQueries({ queryKey: ADMIN_CALENDAR_QUERY_KEY }),
     ]);
   };
 
-  const counts = useMemo(() => countBookingsByStatus(bookings), [bookings]);
-
-  const filteredBookings = useMemo(
-    () => filterBookings(bookings, statusFilter, searchQuery),
-    [bookings, statusFilter, searchQuery]
-  );
-
-  const selectedBooking = useMemo(
-    () => bookings.find((b) => b.id === selectedId) ?? null,
-    [bookings, selectedId]
-  );
-
-  const selectedConflict = useMemo(() => {
-    if (!selectedBooking) return null;
-    const cars = qc.getQueryData<CarItem[]>(ADMIN_CARS_QUERY_KEY) ?? [];
-    const units = cars.find((c) => c.id === selectedBooking.carId)?.units;
-    return hasScheduleConflict(selectedBooking, bookings, units);
-  }, [selectedBooking, bookings, qc]);
+  /** Invalidates both booking views and fleet/public availability when dates or status change. */
+  const invalidateAll = async () => {
+    await Promise.all([
+      invalidateBookingViews(),
+      qc.invalidateQueries({ queryKey: ADMIN_CARS_QUERY_KEY }),
+      qc.invalidateQueries({ queryKey: PUBLIC_CARS_QUERY_KEY }),
+    ]);
+  };
 
   const changeStatus = async (
     bookingId: string,
@@ -102,7 +88,7 @@ export function useAdminBookings() {
         method: "PATCH",
         body: JSON.stringify(updates),
       });
-      await invalidateAll();
+      await invalidateBookingViews();
       notifySuccess("Catatan & harga disimpan");
       return { ok: true };
     } catch (err) {
@@ -137,7 +123,11 @@ export function useAdminBookings() {
         }),
       });
       await invalidateAll();
-      const conflict = hasScheduleConflict(booking, bookings);
+      const snapshot =
+        knownBookings ??
+        qc.getQueryData<BookingItem[]>(ADMIN_BOOKINGS_QUERY_KEY) ??
+        [];
+      const conflict = hasScheduleConflict(booking, snapshot);
       if (conflict) {
         notifyWarning(
           "Booking ditambahkan dengan bentrok jadwal",
@@ -195,7 +185,7 @@ export function useAdminBookings() {
         method: "PATCH",
         body: JSON.stringify(updates),
       });
-      await invalidateAll();
+      await invalidateBookingViews();
       notifySuccess(
         "Pembayaran diperbarui",
         `Status: ${PAYMENT_STATUS_LABELS[updates.paymentStatus]}`
@@ -236,6 +226,48 @@ export function useAdminBookings() {
   };
 
   return {
+    changeStatus,
+    saveNotesAndPrice,
+    addBooking,
+    editBooking,
+    updatePayment,
+    extendBooking,
+  };
+}
+
+export function useAdminBookings() {
+  const qc = useQueryClient();
+  const [statusFilter, setStatusFilter] = useState<BookingFilterTab>("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  const { data: bookings = [], isLoading } = useQuery({
+    queryKey: ADMIN_BOOKINGS_QUERY_KEY,
+    queryFn: () => apiFetch<BookingItem[]>("/admin/bookings"),
+  });
+
+  const mutations = useBookingMutations(bookings);
+
+  const counts = useMemo(() => countBookingsByStatus(bookings), [bookings]);
+
+  const filteredBookings = useMemo(
+    () => filterBookings(bookings, statusFilter, searchQuery),
+    [bookings, statusFilter, searchQuery]
+  );
+
+  const selectedBooking = useMemo(
+    () => bookings.find((b) => b.id === selectedId) ?? null,
+    [bookings, selectedId]
+  );
+
+  const selectedConflict = useMemo(() => {
+    if (!selectedBooking) return null;
+    const cars = qc.getQueryData<CarItem[]>(ADMIN_CARS_QUERY_KEY) ?? [];
+    const units = cars.find((c) => c.id === selectedBooking.carId)?.units;
+    return hasScheduleConflict(selectedBooking, bookings, units);
+  }, [selectedBooking, bookings, qc]);
+
+  return {
     bookings,
     isLoading,
     filteredBookings,
@@ -247,11 +279,6 @@ export function useAdminBookings() {
     selectedBooking,
     selectedConflict,
     setSelectedId,
-    changeStatus,
-    saveNotesAndPrice,
-    addBooking,
-    editBooking,
-    updatePayment,
-    extendBooking,
+    ...mutations,
   };
 }

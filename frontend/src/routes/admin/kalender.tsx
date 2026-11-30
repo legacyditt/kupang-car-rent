@@ -4,8 +4,10 @@ import { Button } from "@/components/ui/button";
 import { AdminCalendarSkeleton } from "@/features/admin-dashboard/components/AdminSkeletons";
 import { AddBookingDialog } from "@/features/bookings/components/AddBookingDialog";
 import { BookingDetailSheet } from "@/features/bookings/components/BookingDetailSheet";
-import { useAdminBookings } from "@/features/bookings/hooks/useAdminBookings";
+import { useBookingMutations } from "@/features/bookings/hooks/useAdminBookings";
+import { useAdminCalendar } from "@/features/bookings/hooks/useAdminCalendar";
 import type { BookingStatus } from "@/features/bookings/types/booking.types";
+import { hasScheduleConflict } from "@/features/bookings/utils/booking-admin";
 import { buildCalendarBoardCells } from "@/features/bookings/utils/calendar-board";
 import { useAdminCars } from "@/features/cars/hooks/useAdminCars";
 import { DAY_HEADERS, MONTH_NAMES } from "@/features/cars/utils/booking";
@@ -41,21 +43,6 @@ function getTodayYyyymmdd(): string {
 }
 
 export function AdminCalendarPage() {
-  const {
-    bookings,
-    isLoading: isBookingsLoading,
-    selectedBooking,
-    selectedConflict,
-    setSelectedId,
-    changeStatus,
-    saveNotesAndPrice,
-    addBooking,
-    editBooking,
-    updatePayment,
-    extendBooking,
-  } = useAdminBookings();
-  const { cars, isLoading: isCarsLoading } = useAdminCars();
-  const isLoading = isBookingsLoading || isCarsLoading;
   const todayStr = useMemo(() => getTodayYyyymmdd(), []);
 
   const [viewDate, setViewDate] = useState(() => {
@@ -63,7 +50,34 @@ export function AdminCalendarPage() {
     return new Date(now.getFullYear(), now.getMonth(), 1);
   });
   const [carFilter, setCarFilter] = useState<string>("ALL");
+  const [selectedId, setSelectedId] = useState<string | null>(null);
   const [addTargetDate, setAddTargetDate] = useState<string | null>(null);
+
+  const monthKey = `${viewDate.getFullYear()}-${String(viewDate.getMonth() + 1).padStart(2, "0")}`;
+  const { data: calendarData, isLoading: isCalendarLoading } =
+    useAdminCalendar(monthKey, carFilter);
+  const { cars, isLoading: isCarsLoading } = useAdminCars();
+  const bookings = calendarData?.bookings ?? [];
+  const {
+    changeStatus,
+    saveNotesAndPrice,
+    addBooking,
+    editBooking,
+    updatePayment,
+    extendBooking,
+  } = useBookingMutations(bookings);
+  const isLoading = isCalendarLoading || isCarsLoading;
+
+  const selectedBooking = useMemo(
+    () => bookings.find((b) => b.id === selectedId) ?? null,
+    [bookings, selectedId]
+  );
+
+  const selectedConflict = useMemo(() => {
+    if (!selectedBooking) return null;
+    const units = cars.find((c) => c.id === selectedBooking.carId)?.units;
+    return hasScheduleConflict(selectedBooking, bookings, units);
+  }, [selectedBooking, bookings, cars]);
 
   const cells = useMemo(
     () =>
