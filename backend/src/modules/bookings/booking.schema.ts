@@ -86,6 +86,8 @@ export const updateBookingDetailsSchema = z
 export const updateBookingStatusSchema = z.object({
   status: z.enum(BookingStatus),
   carUnitId: z.string().trim().min(1).optional(),
+  useExternalUnit: z.boolean().optional(),
+  externalUnitLabel: z.string().trim().min(1).optional(),
   finalPrice: z.coerce.number().int().nonnegative().optional(),
   internalNote: z.string().optional(),
 });

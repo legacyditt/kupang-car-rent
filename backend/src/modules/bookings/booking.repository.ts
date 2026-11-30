@@ -22,6 +22,7 @@ export const BOOKING_LIST_SELECT = {
   carNameSnapshot: true,
   carUnitId: true,
   carUnitLabelSnapshot: true,
+  isExternalUnit: true,
   startDate: true,
   endDate: true,
   totalDays: true,
