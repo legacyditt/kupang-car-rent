@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AdminTestimonialsSkeleton } from "@/features/admin-dashboard/components/AdminSkeletons";
 import { useTestimonials } from "@/features/testimonials/hooks/useTestimonials";
 import type {
   TestimonialItem,
@@ -25,6 +26,7 @@ type FilterTab = "ALL" | TestimonialStatus;
 export function AdminTestimonialsPage() {
   const {
     testimonials,
+    isLoading,
     changeStatus,
     saveTestimonial,
     removeTestimonial,
@@ -139,7 +141,10 @@ export function AdminTestimonialsPage() {
       </div>
 
       {/* List */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      {isLoading ? (
+        <AdminTestimonialsSkeleton />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         {filtered.map((item) => (
           <Card
             key={item.id}
@@ -244,7 +249,8 @@ export function AdminTestimonialsPage() {
             </CardContent>
           </Card>
         ))}
-      </div>
+        </div>
+      )}
 
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DialogContent className="border-gold/25 bg-carbon text-white sm:max-w-md">

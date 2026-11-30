@@ -3,6 +3,7 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AdminCarCard } from "@/features/cars/components/AdminCarCard";
+import { AdminCarsSkeleton } from "@/features/admin-dashboard/components/AdminSkeletons";
 import { CarFormDialog } from "@/features/cars/components/CarFormDialog";
 import { useAdminCars } from "@/features/cars/hooks/useAdminCars";
 import type { CarItem } from "@/features/cars/types/car.types";
@@ -22,6 +23,7 @@ const FILTER_TABS: Array<{ value: CarFilterTab; label: string }> = [
 export function AdminCarsPage() {
   const {
     filteredCars,
+    isLoading,
     counts,
     activeTab,
     setActiveTab,
@@ -88,7 +90,9 @@ export function AdminCarsPage() {
       </Tabs>
 
       {/* Cars Grid */}
-      {filteredCars.length === 0 ? (
+      {isLoading ? (
+        <AdminCarsSkeleton />
+      ) : filteredCars.length === 0 ? (
         <div className="rounded-2xl border border-hairline bg-carbon p-10 text-center">
           <p className="font-display text-base font-bold text-white">
             Tidak ada unit dengan status{" "}

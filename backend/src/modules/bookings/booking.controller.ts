@@ -31,8 +31,8 @@ export class BookingController {
 
   listAdminBookings = async (_req: Request, res: Response): Promise<void> => {
     const query = res.locals.query as ListBookingsQuery;
-    const data = await this.service.listAdminBookings(query);
-    res.status(200).json({ data });
+    const { items, meta } = await this.service.listAdminBookings(query);
+    res.status(200).json({ data: items, meta });
   };
 
   getAdminBooking = async (req: Request, res: Response): Promise<void> => {

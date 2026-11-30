@@ -1,36 +1,38 @@
 import { FileSpreadsheet, FileText, Wallet } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { useAdminBookings } from "@/features/bookings/hooks/useAdminBookings";
+import { AdminFinanceSkeleton } from "@/features/admin-dashboard/components/AdminSkeletons";
 import { useBusinessProfile } from "@/features/business-profile/hooks/useBusinessProfile";
+import { useAdminFinance } from "@/features/finance/hooks/useAdminFinance";
 import {
   exportFinanceToExcel,
   exportFinanceToPdf,
 } from "@/features/finance/utils/finance-export";
 import {
-  buildFinanceReport,
   formatMonthLabel,
-  getAvailableReportMonths,
+  type FinanceReport,
 } from "@/features/finance/utils/finance-report";
 import { notifyError, notifyInfo } from "@/lib/notify";
 import { cn, formatRupiah } from "@/lib/utils";
 
+const EMPTY_FINANCE_REPORT: FinanceReport = {
+  rows: [],
+  totalPaid: 0,
+  totalRemaining: 0,
+  totalFinalPrice: 0,
+  dpCount: 0,
+  paidCount: 0,
+};
+
 /** Halaman 05 / Keuangan: rekap pemasukan booking (DP_PAID & PAID), filter periode, serta export Excel & PDF. */
 export function AdminFinancePage() {
-  const { bookings } = useAdminBookings();
   const { profile } = useBusinessProfile();
   const [monthFilter, setMonthFilter] = useState<string>("ALL");
+  const { data: financeData, isLoading } = useAdminFinance(monthFilter);
 
-  const availableMonths = useMemo(
-    () => getAvailableReportMonths(bookings),
-    [bookings]
-  );
-
-  const report = useMemo(
-    () => buildFinanceReport(bookings, monthFilter),
-    [bookings, monthFilter]
-  );
+  const availableMonths = financeData?.availableMonths ?? [];
+  const report: FinanceReport = financeData ?? EMPTY_FINANCE_REPORT;
 
   return (
     <div className="space-y-6">
@@ -97,8 +99,12 @@ export function AdminFinancePage() {
         </div>
       </div>
 
-      {/* KPI Summary */}
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {isLoading ? (
+        <AdminFinanceSkeleton />
+      ) : (
+        <>
+          {/* KPI Summary */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         <Card className="rounded-2xl border-gold/30 bg-carbon py-0 text-white">
           <CardContent className="p-5">
             <p className="font-mono text-[10px] tracking-wider text-brand-muted uppercase">
@@ -235,6 +241,8 @@ export function AdminFinancePage() {
             </tfoot>
           </table>
         </div>
+      )}
+        </>
       )}
     </div>
   );

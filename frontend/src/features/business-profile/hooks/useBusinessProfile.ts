@@ -12,7 +12,12 @@ export const BUSINESS_PROFILE_QUERY_KEY = ["business-profile"] as const;
 export function useBusinessProfile() {
   const qc = useQueryClient();
 
-  const { data: profile = DEFAULT_BUSINESS_PROFILE, isLoading } = useQuery({
+  const {
+    data: profile = DEFAULT_BUSINESS_PROFILE,
+    isLoading,
+    isPlaceholderData,
+    isFetching,
+  } = useQuery({
     queryKey: BUSINESS_PROFILE_QUERY_KEY,
     queryFn: () => apiFetch<BusinessProfile>("/business-profile"),
     placeholderData: DEFAULT_BUSINESS_PROFILE,
@@ -63,7 +68,7 @@ export function useBusinessProfile() {
 
   return {
     profile,
-    isLoading,
+    isLoading: isLoading || (isPlaceholderData && isFetching),
     saveProfile,
     resetLogo,
   };

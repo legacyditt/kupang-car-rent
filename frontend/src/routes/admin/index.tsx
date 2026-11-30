@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
+import { AdminOverviewSkeleton } from "@/features/admin-dashboard/components/AdminSkeletons";
 import { useAdminCars } from "@/features/cars/hooks/useAdminCars";
 import { CAR_STATUS_LABELS } from "@/features/cars/utils/car-admin";
 import { apiFetch } from "@/lib/api";
@@ -51,11 +52,12 @@ const CAR_STATUS_COLOR: Record<string, string> = {
 };
 
 export function AdminOverviewPage() {
-  const { cars } = useAdminCars();
-  const { data: summary } = useQuery({
+  const { cars, isLoading: isCarsLoading } = useAdminCars();
+  const { data: summary, isLoading: isSummaryLoading } = useQuery({
     queryKey: ["admin-dashboard"],
     queryFn: () => apiFetch<DashboardSummaryDto>("/admin/dashboard/summary"),
   });
+  const isLoading = isSummaryLoading || isCarsLoading;
 
   const totalCars = summary?.carStats.total ?? cars.length;
   const availableCars = summary?.carStats.available ?? 0;
@@ -88,8 +90,12 @@ export function AdminOverviewPage() {
         </div>
       </div>
 
-      {/* KPI Cards */}
-      <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4 lg:gap-4">
+      {isLoading ? (
+        <AdminOverviewSkeleton />
+      ) : (
+        <>
+          {/* KPI Cards */}
+          <div className="grid grid-cols-2 gap-3.5 lg:grid-cols-4 lg:gap-4">
         <div className="rounded-xl border border-hairline bg-carbon p-4 sm:p-5">
           <p className="font-mono text-[10px] tracking-[0.12em] text-brand-muted uppercase">
             Total Armada
@@ -216,6 +222,8 @@ export function AdminOverviewPage() {
           </div>
         </section>
       </div>
+        </>
+      )}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import type { PrismaClient } from "../../generated/prisma/client.js";
 import { formatUtcDateYyyyMmDd } from "../../utils/date.js";
+import { BOOKING_LIST_SELECT } from "../bookings/booking.repository.js";
 import type { CalendarQuery } from "./calendar.schema.js";
 
 export class CalendarService {
@@ -28,6 +29,7 @@ export class CalendarService {
           startDate: { lte: monthEnd },
           endDate: { gte: monthStart },
         },
+        select: BOOKING_LIST_SELECT,
         orderBy: { startDate: "asc" },
       }),
     ]);
@@ -40,14 +42,27 @@ export class CalendarService {
         bookingCode: b.bookingCode,
         carId: b.carId,
         carName: b.carNameSnapshot,
+        carUnitId: b.carUnitId,
+        carUnitLabel: b.carUnitLabelSnapshot,
         customerName: b.customerName,
         customerPhone: b.customerPhone,
         startDate: formatUtcDateYyyyMmDd(b.startDate),
         endDate: formatUtcDateYyyyMmDd(b.endDate),
         totalDays: b.totalDays,
         serviceType: b.serviceType,
-        status: b.status,
+        transmissionPreference: b.transmissionPreference,
+        pickupLocation: b.pickupLocation,
+        customerNotes: b.customerNotes,
+        pricePerDaySnapshot: b.pricePerDaySnapshot,
+        estimatedPrice: b.estimatedPrice,
+        additionalFee: b.additionalFee,
+        finalPrice: b.finalPrice,
+        paymentScheme: b.paymentScheme,
         paymentStatus: b.paymentStatus,
+        paidAmount: b.paidAmount,
+        status: b.status,
+        internalNote: b.internalNote,
+        createdAt: formatUtcDateYyyyMmDd(b.createdAt),
       })),
     };
   }

@@ -32,3 +32,6 @@ scripts/
 # Local backend planning doc
 docs/backend-plan.md
 docs/security-remediation-plan.md
+
+# Local design assets & promotional flyer
+design/

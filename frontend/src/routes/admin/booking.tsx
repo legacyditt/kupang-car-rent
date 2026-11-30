@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { AdminBookingsSkeleton } from "@/features/admin-dashboard/components/AdminSkeletons";
 import { AddBookingDialog } from "@/features/bookings/components/AddBookingDialog";
 import { BookingDetailSheet } from "@/features/bookings/components/BookingDetailSheet";
 import { BookingStatusBadge } from "@/features/bookings/components/BookingStatusBadge";
@@ -30,6 +31,7 @@ export function AdminBookingsPage() {
   const {
     bookings,
     filteredBookings,
+    isLoading,
     counts,
     statusFilter,
     setStatusFilter,
@@ -105,7 +107,9 @@ export function AdminBookingsPage() {
       </div>
 
       {/* Bookings List */}
-      {filteredBookings.length === 0 ? (
+      {isLoading ? (
+        <AdminBookingsSkeleton />
+      ) : filteredBookings.length === 0 ? (
         <div className="rounded-2xl border border-hairline bg-carbon p-10 text-center">
           <p className="font-display text-base font-bold text-white">
             Tidak ada data booking

@@ -105,6 +105,8 @@ export const extendBookingSchema = z.object({
 export const listBookingsQuerySchema = z.object({
   status: z.enum(["ALL", ...Object.values(BookingStatus)]).default("ALL"),
   q: z.string().trim().optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(200).default(100),
 });
 
 export type CreatePublicBookingInput = z.infer<typeof createPublicBookingSchema>;

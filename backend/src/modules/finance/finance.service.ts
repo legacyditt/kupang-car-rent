@@ -24,14 +24,58 @@ export class FinanceService {
   constructor(private readonly prisma: PrismaClient) {}
 
   async getSummary(monthFilter: string = "ALL") {
-    const paidBookings = await this.prisma.booking.findMany({
-      where: {
-        paymentStatus: { in: ["DP_PAID", "PAID"] },
-      },
-      orderBy: { startDate: "desc" },
-    });
+    const isMonthScoped = monthFilter !== "ALL";
+    const [yearStr, monthStr] = monthFilter.split("-");
+    const year = Number(yearStr);
+    const monthIdx = Number(monthStr) - 1;
+    const dateRangeWhere = isMonthScoped
+      ? {
+          startDate: {
+            gte: new Date(Date.UTC(year, monthIdx, 1)),
+            lte: new Date(Date.UTC(year, monthIdx + 1, 0)),
+          },
+        }
+      : {};
+
+    const financeSelect = {
+      id: true,
+      bookingCode: true,
+      customerName: true,
+      carNameSnapshot: true,
+      startDate: true,
+      endDate: true,
+      totalDays: true,
+      paymentScheme: true,
+      paymentStatus: true,
+      finalPrice: true,
+      paidAmount: true,
+    } as const;
+
+    const [paidBookings, monthDates] = await Promise.all([
+      this.prisma.booking.findMany({
+        where: {
+          paymentStatus: { in: ["DP_PAID", "PAID"] },
+          ...dateRangeWhere,
+        },
+        select: financeSelect,
+        orderBy: { startDate: "desc" },
+      }),
+      isMonthScoped
+        ? this.prisma.booking.findMany({
+            where: { paymentStatus: { in: ["DP_PAID", "PAID"] } },
+            select: { startDate: true },
+            distinct: ["startDate"],
+            orderBy: { startDate: "desc" },
+          })
+        : Promise.resolve(null),
+    ]);
 
     const availableMonthsSet = new Set<string>();
+    const monthSource = monthDates ?? paidBookings;
+    for (const item of monthSource) {
+      availableMonthsSet.add(formatUtcDateYyyyMmDd(item.startDate).slice(0, 7));
+    }
+
     const rows = [];
     let totalPaid = 0;
     let totalRemaining = 0;
@@ -41,11 +85,6 @@ export class FinanceService {
 
     for (const b of paidBookings) {
       const startYmd = formatUtcDateYyyyMmDd(b.startDate);
-      availableMonthsSet.add(startYmd.slice(0, 7));
-
-      if (monthFilter !== "ALL" && !startYmd.startsWith(monthFilter)) {
-        continue;
-      }
 
       const summary = computePaymentSummary(
         b.finalPrice,

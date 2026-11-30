@@ -4,12 +4,13 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AdminSettingsSkeleton } from "@/features/admin-dashboard/components/AdminSkeletons";
 import { LogoUploadCard } from "@/features/business-profile/components/LogoUploadCard";
 import { useBusinessProfile } from "@/features/business-profile/hooks/useBusinessProfile";
 import { useSubmitLock } from "@/hooks/useSubmitLock";
 
 export function AdminSettingsPage() {
-  const { profile, saveProfile, resetLogo } = useBusinessProfile();
+  const { profile, isLoading, saveProfile, resetLogo } = useBusinessProfile();
   const { isSubmitting, runWithLock } = useSubmitLock();
 
   const [name, setName] = useState(profile.name);
@@ -67,7 +68,7 @@ export function AdminSettingsPage() {
 
         <Button
           type="submit"
-          disabled={isSubmitting}
+          disabled={isSubmitting || isLoading}
           className="h-10 gap-2 self-start bg-gold font-mono text-xs font-bold tracking-wider text-obsidian uppercase hover:bg-gold-light sm:self-auto"
         >
           <Save className="h-4 w-4" aria-hidden="true" />
@@ -82,7 +83,10 @@ export function AdminSettingsPage() {
       )}
 
       {/* 2-Column Layout */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      {isLoading ? (
+        <AdminSettingsSkeleton />
+      ) : (
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         {/* Card 1: Informasi Utama & Kontak WhatsApp */}
         <Card className="rounded-2xl border-hairline bg-carbon text-white">
           <CardHeader>
@@ -226,6 +230,7 @@ export function AdminSettingsPage() {
           </CardContent>
         </Card>
       </div>
+      )}
     </form>
   );
 }
