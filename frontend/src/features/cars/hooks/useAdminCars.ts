@@ -100,9 +100,11 @@ export function useAdminCars() {
   const addCarUnit = async (
     carId: string,
     input: {
-      label: string;
-      plateNumber: string;
+      label?: string;
+      plateNumber?: string | null;
       transmission: "MATIC" | "MANUAL";
+      ownership?: "OWNED" | "PARTNER";
+      partnerName?: string | null;
       status?: CarStatus;
     }
   ) => {
@@ -121,12 +123,39 @@ export function useAdminCars() {
     }
   };
 
+  const addCarUnitsBatch = async (
+    carId: string,
+    input: {
+      count: number;
+      transmission: "MATIC" | "MANUAL";
+      ownership?: "OWNED" | "PARTNER";
+      partnerName?: string | null;
+      status?: CarStatus;
+    }
+  ) => {
+    try {
+      await apiFetch<CarUnitItem[]>(`/admin/cars/${carId}/units/batch`, {
+        method: "POST",
+        body: JSON.stringify(input),
+      });
+      await invalidateCars();
+      notifySuccess(`${input.count} unit fisik ditambahkan`);
+    } catch (err) {
+      const message =
+        err instanceof ApiError ? err.message : "Gagal menambahkan unit fisik.";
+      notifyError("Gagal menambahkan unit fisik", message);
+      throw err;
+    }
+  };
+
   const updateCarUnit = async (
     unitId: string,
     input: Partial<{
       label: string;
-      plateNumber: string;
+      plateNumber: string | null;
       transmission: "MATIC" | "MANUAL";
+      ownership: "OWNED" | "PARTNER";
+      partnerName: string | null;
       status: CarStatus;
     }>
   ) => {
@@ -170,6 +199,7 @@ export function useAdminCars() {
     saveCar,
     changeCarStatus,
     addCarUnit,
+    addCarUnitsBatch,
     updateCarUnit,
     deleteCarUnit,
   };

@@ -48,7 +48,13 @@ interface BookingDetailSheetProps {
   onChangeStatus: (
     bookingId: string,
     nextStatus: BookingStatus,
-    updates?: { finalPrice?: number; internalNote?: string; carUnitId?: string }
+    updates?: {
+      finalPrice?: number;
+      internalNote?: string;
+      carUnitId?: string;
+      useExternalUnit?: boolean;
+      externalUnitLabel?: string;
+    }
   ) => Promise<{ ok: true } | { ok: false; error: string }> | { ok: true } | { ok: false; error: string };
   onSaveDetails: (
     bookingId: string,
@@ -93,7 +99,9 @@ export function BookingDetailSheet({
     useState<RentalServiceType>("SELF_DRIVE");
   const [editTransmission, setEditTransmission] =
     useState<TransmissionPreference>("MANUAL");
+  const EXTERNAL_UNIT_VALUE = "__EXTERNAL__";
   const [selectedCarUnitId, setSelectedCarUnitId] = useState("");
+  const [externalUnitLabel, setExternalUnitLabel] = useState("");
   const [extendEndDate, setExtendEndDate] = useState("");
 
   const { cars } = useAdminCars();
@@ -104,6 +112,7 @@ export function BookingDetailSheet({
 
   const effectiveConflict = useMemo(() => {
     if (!booking) return null;
+    if (selectedCarUnitId === EXTERNAL_UNIT_VALUE) return null;
     if (!allBookings) return conflict;
     return hasScheduleConflict(
       {
@@ -128,7 +137,10 @@ export function BookingDetailSheet({
     setEditEndDate(booking.endDate);
     setEditServiceType(booking.serviceType);
     setEditTransmission(booking.transmissionPreference ?? "MANUAL");
-    setSelectedCarUnitId(booking.carUnitId ?? "");
+    setSelectedCarUnitId(
+      booking.isExternalUnit ? EXTERNAL_UNIT_VALUE : (booking.carUnitId ?? "")
+    );
+    setExternalUnitLabel("");
     setExtendEndDate(booking.endDate);
   }, [booking]);
 
@@ -170,12 +182,20 @@ export function BookingDetailSheet({
   const handleTransition = async (nextStatus: BookingStatus) => {
     setActionError(null);
     await runWithLock(async () => {
+      const isExternalSelected = selectedCarUnitId === EXTERNAL_UNIT_VALUE;
       const res = await onChangeStatus(booking.id, nextStatus, {
         finalPrice: parsedPrice,
         internalNote,
-        ...(nextStatus === "CONFIRMED" && selectedCarUnitId
-          ? { carUnitId: selectedCarUnitId }
-          : {}),
+        ...(nextStatus === "CONFIRMED" && isExternalSelected
+          ? {
+              useExternalUnit: true,
+              ...(externalUnitLabel.trim()
+                ? { externalUnitLabel: externalUnitLabel.trim() }
+                : {}),
+            }
+          : nextStatus === "CONFIRMED" && selectedCarUnitId
+            ? { carUnitId: selectedCarUnitId }
+            : {}),
       });
       if (!res.ok) {
         setActionError(res.error);
@@ -342,13 +362,13 @@ export function BookingDetailSheet({
                     Unit Fisik: {booking.carUnitLabel}
                   </p>
                 )}
-                {isPending && bookingCarUnits.length > 0 && (
-                  <div className="pt-1">
+                {isPending && (
+                  <div className="space-y-2 pt-1">
                     <label
                       htmlFor="assign-car-unit"
                       className="mb-1 block font-mono text-[10px] tracking-wider text-brand-muted uppercase"
                     >
-                      Pilih Unit Fisik (Opsional / Otomatis)
+                      Pilih Unit Fisik (Opsional / Rekanan)
                     </label>
                     <select
                       id="assign-car-unit"
@@ -361,11 +381,30 @@ export function BookingDetailSheet({
                         .filter((u) => u.status === "AVAILABLE")
                         .map((u) => (
                           <option key={u.id} value={u.id}>
-                            {u.plateNumber} — {u.label} (
+                            {u.plateNumber ? `${u.plateNumber} — ` : ""}
+                            {u.label} (
                             {u.transmission === "MATIC" ? "Matic" : "Manual"})
+                            {u.ownership === "PARTNER" ? " [Rekanan]" : ""}
                           </option>
                         ))}
+                      <option value={EXTERNAL_UNIT_VALUE}>
+                        Pakai Unit Luar / Rekanan
+                      </option>
                     </select>
+                    {selectedCarUnitId === EXTERNAL_UNIT_VALUE && (
+                      <div className="space-y-1">
+                        <Input
+                          value={externalUnitLabel}
+                          onChange={(e) => setExternalUnitLabel(e.target.value)}
+                          placeholder="Ketik catatan unit rekanan (mis. Avanza Pak Budi - DH 1234 XX)"
+                          className="h-8 border-amber-400/35 bg-carbon text-xs text-white"
+                        />
+                        <p className="font-mono text-[10px] text-amber-300">
+                          Unit rekanan tidak mengurangi ketersediaan unit milik
+                          sendiri.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 )}
               </>

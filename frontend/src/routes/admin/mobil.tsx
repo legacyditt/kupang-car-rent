@@ -30,6 +30,7 @@ export function AdminCarsPage() {
     saveCar,
     changeCarStatus,
     addCarUnit,
+    addCarUnitsBatch,
     updateCarUnit,
     deleteCarUnit,
   } = useAdminCars();
@@ -111,8 +112,12 @@ export function AdminCarsPage() {
               onEdit={openEdit}
               onStatusChange={changeCarStatus}
               onAddUnit={addCarUnit}
+              onAddUnitsBatch={addCarUnitsBatch}
               onUpdateUnitStatus={(unitId, status) =>
                 updateCarUnit(unitId, { status })
+              }
+              onUpdateUnitPlate={(unitId, plateNumber) =>
+                updateCarUnit(unitId, { plateNumber })
               }
               onDeleteUnit={deleteCarUnit}
             />

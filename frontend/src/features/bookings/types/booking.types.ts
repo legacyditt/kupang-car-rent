@@ -23,6 +23,7 @@ export interface BookingItem {
   carName: string;
   carUnitId?: string | null;
   carUnitLabel?: string | null;
+  isExternalUnit?: boolean;
   startDate: string; // YYYY-MM-DD
   endDate: string; // YYYY-MM-DD
   totalDays: number;
@@ -37,4 +38,3 @@ export interface BookingItem {
   internalNote: string;
   createdAt: string;
 }
-
