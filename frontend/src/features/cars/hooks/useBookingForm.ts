@@ -22,7 +22,12 @@ import {
 } from "../utils/booking";
 import { PUBLIC_CARS_QUERY_KEY } from "./useAdminCars";
 
-export function useBookingForm(car: CarItem, onSuccess: () => void) {
+export interface SubmittedBookingInfo {
+  bookingCode: string;
+  waUrl: string;
+}
+
+export function useBookingForm(car: CarItem, onSuccess?: () => void) {
   const qc = useQueryClient();
   const today = useMemo(() => new Date(), []);
   const todayIso = useMemo(() => toISODate(today), [today]);
@@ -40,6 +45,8 @@ export function useBookingForm(car: CarItem, onSuccess: () => void) {
   const [endDate, setEndDate] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submittedBooking, setSubmittedBooking] =
+    useState<SubmittedBookingInfo | null>(null);
   const [viewDate, setViewDate] = useState(
     () => new Date(today.getFullYear(), today.getMonth(), 1)
   );
@@ -173,7 +180,8 @@ export function useBookingForm(car: CarItem, onSuccess: () => void) {
         totalPrice,
       });
 
-      window.open(buildWhatsAppUrl(message), "_blank", "noopener,noreferrer");
+      const waUrl = buildWhatsAppUrl(message);
+      setSubmittedBooking({ bookingCode: booking.bookingCode, waUrl });
       setName("");
       setPhone("");
       setPaymentScheme("FULL");
@@ -181,7 +189,12 @@ export function useBookingForm(car: CarItem, onSuccess: () => void) {
       setEndDate(null);
       setErrorMsg(null);
       resetIdempotencyKey();
-      onSuccess();
+      onSuccess?.();
+
+      const popup = window.open(waUrl, "_blank", "noopener,noreferrer");
+      if (!popup) {
+        window.location.assign(waUrl);
+      }
     } catch (err) {
       toast.dismiss(toastId);
       const message =
@@ -219,6 +232,8 @@ export function useBookingForm(car: CarItem, onSuccess: () => void) {
     totalPrice,
     errorMsg,
     isSubmitting,
+    submittedBooking,
+    clearSubmittedBooking: () => setSubmittedBooking(null),
     handleDateClick,
     handlePrevMonth,
     handleNextMonth,
