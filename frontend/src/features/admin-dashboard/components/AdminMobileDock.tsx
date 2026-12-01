@@ -19,11 +19,11 @@ import { cn } from "@/lib/utils";
 const MOBILE_ADMIN_ITEMS = [
   { to: "/admin", label: "Home", icon: LayoutDashboard },
   { to: "/admin/mobil", label: "Unit", icon: CarFront },
-  { to: "/admin/booking", label: "Book", icon: ClipboardList },
+  { to: "/admin/booking", label: "Booking", icon: ClipboardList },
   { to: "/admin/kalender", label: "Jadwal", icon: CalendarDays },
-  { to: "/admin/keuangan", label: "Keuang", icon: Wallet },
-  { to: "/admin/testimoni", label: "Ulasan", icon: MessageSquareQuote },
-  { to: "/admin/pengaturan", label: "Set", icon: Settings },
+  { to: "/admin/keuangan", label: "Keuangan", icon: Wallet },
+  { to: "/admin/testimoni", label: "Testimoni", icon: MessageSquareQuote },
+  { to: "/admin/pengaturan", label: "Pengaturan", icon: Settings },
 ] as const;
 
 export function AdminMobileDock() {
@@ -95,7 +95,7 @@ export function AdminMobileDock() {
               <m.div
                 key={item.to}
                 whileTap={TAP_SPRING}
-                className="min-w-[68px] flex-1 shrink-0 snap-start"
+                className="min-w-[76px] flex-1 shrink-0 snap-start"
               >
                 <Link
                   to={item.to}
