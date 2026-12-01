@@ -123,12 +123,12 @@ export function HeroSection() {
             fetchPriority="high"
             width={840}
             height={496}
-            className="hero-mobile-photo h-full w-full scale-[1.03] object-cover object-center opacity-80 blur-[2.5px] brightness-95"
+            className="hero-mobile-photo h-full w-full scale-[1.02] object-cover object-center opacity-90 blur-[1px] brightness-95"
           />
         </div>
         <div
           aria-hidden="true"
-          className="absolute inset-0 bg-gradient-to-b from-obsidian/70 via-obsidian/30 to-obsidian"
+          className="absolute inset-0 bg-gradient-to-b from-obsidian/65 via-obsidian/20 to-obsidian"
         />
       </div>
 
