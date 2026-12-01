@@ -50,7 +50,7 @@ describe("Bookings API, Payment Rules, Extend & BR-09 Concurrency", () => {
       customerName: "Delano Kupang",
       customerPhone: "081234567890",
       startDate: "2026-12-01",
-      endDate: "2026-12-03",
+      endDate: "2026-12-04",
       serviceType: "SELF_DRIVE",
       transmissionPreference: "MATIC",
       paymentScheme: "DP_50",
@@ -108,7 +108,7 @@ describe("Bookings API, Payment Rules, Extend & BR-09 Concurrency", () => {
         customerName: "Budi Santoso",
         customerPhone: "081299988877",
         startDate: "2026-12-05",
-        endDate: "2026-12-07",
+        endDate: "2026-12-08",
         serviceType: "WITH_DRIVER",
         transmissionPreference: "MATIC",
         paymentScheme: "DP_50",
@@ -166,7 +166,7 @@ describe("Bookings API, Payment Rules, Extend & BR-09 Concurrency", () => {
     const extRes = await request(app)
       .post(`/api/v1/admin/bookings/${id}/extend`)
       .set("Cookie", cookies)
-      .send({ newEndDate: "2026-12-08" });
+      .send({ newEndDate: "2026-12-09" });
     expect(extRes.status).toBe(200);
     expect(extRes.body.data).toMatchObject({
       totalDays: 4,

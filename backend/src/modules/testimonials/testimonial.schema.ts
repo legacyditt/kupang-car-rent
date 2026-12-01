@@ -17,7 +17,7 @@ export const submitPublicTestimonialSchema = z.object({
   quote: z
     .string()
     .trim()
-    .min(10, "Ulasan minimal 10 karakter."),
+    .min(3, "Ulasan minimal 3 karakter."),
 });
 
 export const adminUpsertTestimonialSchema = z.object({
@@ -25,7 +25,7 @@ export const adminUpsertTestimonialSchema = z.object({
   carName: z.string().trim().min(1).default("Unit Aventra"),
   tripLabel: z.string().trim().min(1).default("Pelanggan Aventra"),
   rating: z.coerce.number().int().min(1).max(5).default(5),
-  quote: z.string().trim().min(10, "Ulasan minimal 10 karakter."),
+  quote: z.string().trim().min(3, "Ulasan minimal 3 karakter."),
   status: z.enum(TestimonialStatus).default("PUBLISHED"),
 });
 

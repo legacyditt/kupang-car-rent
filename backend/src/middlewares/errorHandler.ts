@@ -33,10 +33,11 @@ export function errorHandler(
   }
 
   if (err instanceof ZodError) {
+    const firstIssueMessage = err.issues[0]?.message?.trim();
     res.status(400).json({
       error: {
         code: "VALIDATION_ERROR",
-        message: "Data yang dikirim tidak valid.",
+        message: firstIssueMessage || "Data yang dikirim tidak valid.",
         details: err.issues,
       },
     });
