@@ -222,7 +222,7 @@ export function calculateInclusiveDays(
   const [ey, em, ed] = endDate.split("-").map(Number);
   const startMs = Date.UTC(sy, sm - 1, sd);
   const endMs = Date.UTC(ey, em - 1, ed);
-  return Math.round((endMs - startMs) / 86_400_000) + 1;
+  return Math.max(1, Math.round((endMs - startMs) / 86_400_000));
 }
 
 export function ddmmyyyyToYyyymmdd(ddmmyyyy: string): string {

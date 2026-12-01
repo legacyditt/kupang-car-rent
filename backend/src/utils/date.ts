@@ -20,7 +20,7 @@ export function formatUtcDateDdMmYyyy(date: Date): string {
   return `${d}-${m}-${y}`;
 }
 
-/** Calculates inclusive calendar days between two "YYYY-MM-DD" strings. */
+/** Calculates 24-hour rental days between two "YYYY-MM-DD" strings (minimum 1 day). */
 export function calculateInclusiveDays(
   startDate: string,
   endDate: string
@@ -28,7 +28,7 @@ export function calculateInclusiveDays(
   if (!startDate || !endDate || endDate < startDate) return 0;
   const startMs = parseYyyyMmDdToUtc(startDate).getTime();
   const endMs = parseYyyyMmDdToUtc(endDate).getTime();
-  return Math.round((endMs - startMs) / 86_400_000) + 1;
+  return Math.max(1, Math.round((endMs - startMs) / 86_400_000));
 }
 
 /** Expands inclusive [startDate, endDate] ranges into unique "DD-MM-YYYY" strings. */

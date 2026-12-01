@@ -60,12 +60,12 @@ export function getCalendarCells(
   return cells;
 }
 
-/** Hitung jumlah hari inklusif antara start dan end. */
+/** Hitung jumlah hari sewa 24 jam antara start dan end (minimal 1 hari). */
 export function calculateRentalDays(startIso: string, endIso: string): number {
   const msPerDay = 86_400_000;
   const diff =
     parseISODate(endIso).getTime() - parseISODate(startIso).getTime();
-  return Math.round(diff / msPerDay) + 1;
+  return Math.max(1, Math.round(diff / msPerDay));
 }
 
 /** Cek apakah rentang [startIso..endIso] menabrak tanggal di bookedSet. */

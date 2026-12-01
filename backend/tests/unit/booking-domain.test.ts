@@ -8,9 +8,9 @@ import {
 import { calculateInclusiveDays } from "../../src/utils/date.js";
 
 describe("Booking domain rules", () => {
-  it("calculates inclusive calendar days", () => {
+  it("calculates 24-hour rental days with minimum 1 day", () => {
     expect(calculateInclusiveDays("2026-12-01", "2026-12-01")).toBe(1);
-    expect(calculateInclusiveDays("2026-12-01", "2026-12-03")).toBe(3);
+    expect(calculateInclusiveDays("2026-12-01", "2026-12-03")).toBe(2);
   });
 
   it("allows DP_50 only when totalDays >= 3", () => {

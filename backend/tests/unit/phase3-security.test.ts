@@ -16,7 +16,7 @@ function makeBookingRow(overrides: Record<string, unknown> = {}) {
     customerName: "Budi Santoso",
     customerPhone: "6281234567890",
     startDate: new Date("2026-12-01T00:00:00.000Z"),
-    endDate: new Date("2026-12-03T00:00:00.000Z"),
+    endDate: new Date("2026-12-04T00:00:00.000Z"),
     totalDays: 3,
     serviceType: "SELF_DRIVE",
     transmissionPreference: "MATIC",

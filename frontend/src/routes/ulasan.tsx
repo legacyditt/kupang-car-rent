@@ -215,12 +215,16 @@ export function CustomerReviewPage() {
               <textarea
                 id="review-quote"
                 required
+                minLength={3}
                 rows={4}
                 value={quote}
                 onChange={(e) => setQuote(e.target.value)}
                 placeholder="Ceritakan pengalaman anda mengenai pelayanan kami..."
                 className="w-full rounded-lg border border-hairline bg-obsidian p-3 text-sm text-white placeholder:text-brand-muted/50 focus:border-gold focus:outline-none"
               />
+              <p className="font-mono text-[10px] text-brand-muted">
+                Minimal 3 karakter.
+              </p>
             </div>
 
             {errorMsg && (
