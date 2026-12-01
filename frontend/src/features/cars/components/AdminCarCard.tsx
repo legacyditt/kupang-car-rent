@@ -3,6 +3,7 @@ import { useState, type FormEvent } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import {
   Select,
@@ -91,6 +92,8 @@ export function AdminCarCard({
     null
   );
   const [editingPlateValue, setEditingPlateValue] = useState("");
+  const [deletingUnit, setDeletingUnit] = useState<CarUnitItem | null>(null);
+  const [isDeletingUnit, setIsDeletingUnit] = useState(false);
   const [unitError, setUnitError] = useState<string | null>(null);
   const { isSubmitting: isAddingUnit, runWithLock: runAddUnitLock } =
     useSubmitLock();
@@ -317,17 +320,9 @@ export function AdminCarCard({
                     <button
                       type="button"
                       aria-label={`Hapus ${u.plateNumber ?? u.label}`}
-                      onClick={async () => {
+                      onClick={() => {
                         setUnitError(null);
-                        try {
-                          await onDeleteUnit(u.id);
-                        } catch (err) {
-                          setUnitError(
-                            err instanceof Error
-                              ? err.message
-                              : "Unit tidak dapat dihapus."
-                          );
-                        }
+                        setDeletingUnit(u);
                       }}
                       className="rounded p-1 text-brand-muted hover:text-red-400"
                     >
@@ -483,6 +478,40 @@ export function AdminCarCard({
           </Select>
         </div>
       </CardContent>
+
+      <ConfirmDialog
+        open={Boolean(deletingUnit)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingUnit(null);
+        }}
+        title="Hapus Unit Fisik?"
+        description={
+          <>
+            Unit{" "}
+            <span className="font-mono font-bold text-white">
+              {deletingUnit?.label}
+              {deletingUnit?.plateNumber ? ` (${deletingUnit.plateNumber})` : ""}
+            </span>{" "}
+            akan dihapus permanen dari {car.name}.
+          </>
+        }
+        confirmLabel="Ya, Hapus Unit"
+        isPending={isDeletingUnit}
+        onConfirm={async () => {
+          if (!deletingUnit || !onDeleteUnit) return;
+          setIsDeletingUnit(true);
+          try {
+            await onDeleteUnit(deletingUnit.id);
+          } catch (err) {
+            setUnitError(
+              err instanceof Error ? err.message : "Unit tidak dapat dihapus."
+            );
+          } finally {
+            setIsDeletingUnit(false);
+            setDeletingUnit(null);
+          }
+        }}
+      />
     </Card>
   );
 }

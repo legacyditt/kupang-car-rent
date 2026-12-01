@@ -1,6 +1,7 @@
 import { RotateCcw, Upload } from "lucide-react";
 import { useRef, useState, type ChangeEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ApiError, uploadAdminImage } from "@/lib/api";
 import { notifyError } from "@/lib/notify";
 import {
@@ -24,6 +25,8 @@ export function LogoUploadCard({
   const inputRef = useRef<HTMLInputElement>(null);
   const [logoError, setLogoError] = useState<string | null>(null);
   const [isUploading, setIsUploading] = useState(false);
+  const [confirmResetOpen, setConfirmResetOpen] = useState(false);
+  const [isResetting, setIsResetting] = useState(false);
   const isCustomLogo = logoPath !== DEFAULT_BUSINESS_PROFILE.logoPath;
 
   async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
@@ -88,7 +91,7 @@ export function LogoUploadCard({
             disabled={isUploading}
             onClick={() => {
               setLogoError(null);
-              onResetLogo();
+              setConfirmResetOpen(true);
             }}
             className="h-8 gap-1.5 self-start border-hairline bg-carbon font-mono text-[10px] text-brand-muted hover:text-white sm:self-auto"
           >
@@ -109,6 +112,24 @@ export function LogoUploadCard({
       {logoError && (
         <p className="font-mono text-[11px] text-red-400">{logoError}</p>
       )}
+
+      <ConfirmDialog
+        open={confirmResetOpen}
+        onOpenChange={setConfirmResetOpen}
+        variant="warning"
+        title="Reset Logo ke Default?"
+        description="Logo bisnis saat ini akan dikembalikan ke logo default Aventra Rental."
+        confirmLabel="Ya, Reset Logo"
+        isPending={isResetting}
+        onConfirm={async () => {
+          setIsResetting(true);
+          try {
+            await onResetLogo();
+          } finally {
+            setIsResetting(false);
+          }
+        }}
+      />
     </div>
   );
 }
