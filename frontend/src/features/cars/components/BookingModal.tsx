@@ -1,4 +1,4 @@
-import { KeyRound, UserCheck } from "lucide-react";
+import { CheckCircle2, ExternalLink, KeyRound, UserCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -64,14 +64,23 @@ export function BookingModal({ car, open, onOpenChange }: BookingModalProps) {
     totalPrice,
     errorMsg,
     isSubmitting,
+    submittedBooking,
+    clearSubmittedBooking,
     handleDateClick,
     handlePrevMonth,
     handleNextMonth,
     handleSubmit,
-  } = useBookingForm(car, () => onOpenChange(false));
+  } = useBookingForm(car);
+
+  function handleDialogOpenChange(nextOpen: boolean) {
+    if (!nextOpen) {
+      clearSubmittedBooking();
+    }
+    onOpenChange(nextOpen);
+  }
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={handleDialogOpenChange}>
       <DialogContent className="booking-sheet inset-x-0 top-auto bottom-0 left-0 max-h-[90dvh] w-full max-w-none translate-x-0 translate-y-0 gap-0 overflow-y-auto rounded-t-2xl rounded-b-none border-t border-gold/25 bg-carbon p-6 text-white shadow-2xl data-[state=closed]:animate-none data-[state=open]:animate-none md:inset-0 md:m-auto md:h-fit md:max-h-[90dvh] md:w-[92vw] md:max-w-md md:rounded-2xl md:border md:border-gold/25">
         <div
           aria-hidden="true"
@@ -80,13 +89,62 @@ export function BookingModal({ car, open, onOpenChange }: BookingModalProps) {
 
         <DialogHeader className="text-left">
           <DialogTitle className="font-display text-lg font-bold tracking-tight text-white">
-            Booking {car.name}
+            {submittedBooking ? "Booking Berhasil Dikirim" : `Booking ${car.name}`}
           </DialogTitle>
           <DialogDescription className="font-mono text-xs font-medium text-gold">
-            {formatRupiah(car.pricePerDay)} / hari
+            {submittedBooking
+              ? `Kode Booking: ${submittedBooking.bookingCode}`
+              : `${formatRupiah(car.pricePerDay)} / hari`}
           </DialogDescription>
         </DialogHeader>
 
+        {submittedBooking ? (
+          <div className="mt-5 space-y-4">
+            <div className="rounded-xl border border-emerald-400/30 bg-emerald-400/10 p-4 text-left">
+              <div className="flex items-start gap-3">
+                <CheckCircle2
+                  className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400"
+                  aria-hidden="true"
+                />
+                <div className="space-y-1">
+                  <p className="text-sm font-semibold text-white">
+                    Permintaan sewa Anda sudah tercatat.
+                  </p>
+                  <p className="text-xs leading-relaxed text-slate-300">
+                    Jika WhatsApp belum terbuka otomatis (misalnya diblokir
+                    browser), tekan tombol di bawah untuk mengirim detail
+                    booking ke admin.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Button
+                asChild
+                variant="accent"
+                className="h-11 w-full rounded-md font-display text-xs tracking-wider uppercase"
+              >
+                <a
+                  href={submittedBooking.waUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Lanjut ke WhatsApp Admin
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                </a>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => handleDialogOpenChange(false)}
+                className="h-10 w-full border-hairline bg-obsidian font-mono text-xs text-brand-muted uppercase hover:text-white"
+              >
+                Tutup
+              </Button>
+            </div>
+          </div>
+        ) : (
         <form onSubmit={handleSubmit} className="mt-5 space-y-4">
           <div className="space-y-1.5">
             <Label
@@ -309,6 +367,7 @@ export function BookingModal({ car, open, onOpenChange }: BookingModalProps) {
             {isSubmitting ? "Memproses..." : "Konfirmasi Booking →"}
           </Button>
         </form>
+        )}
       </DialogContent>
     </Dialog>
   );
