@@ -6,6 +6,7 @@ import {
   Pencil,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RupiahInput } from "@/components/ui/rupiah-input";
@@ -102,6 +103,9 @@ export function BookingDetailSheet({
   const EXTERNAL_UNIT_VALUE = "__EXTERNAL__";
   const [selectedCarUnitId, setSelectedCarUnitId] = useState("");
   const [externalUnitLabel, setExternalUnitLabel] = useState("");
+  const [confirmTransition, setConfirmTransition] = useState<
+    "REJECTED" | "CANCELLED" | null
+  >(null);
   const [extendEndDate, setExtendEndDate] = useState("");
 
   const { cars } = useAdminCars();
@@ -141,6 +145,7 @@ export function BookingDetailSheet({
       booking.isExternalUnit ? EXTERNAL_UNIT_VALUE : (booking.carUnitId ?? "")
     );
     setExternalUnitLabel("");
+    setConfirmTransition(null);
     setExtendEndDate(booking.endDate);
   }, [booking]);
 
@@ -580,7 +585,7 @@ export function BookingDetailSheet({
                     type="button"
                     variant="outline"
                     disabled={isActionSubmitting}
-                    onClick={() => handleTransition("REJECTED")}
+                    onClick={() => setConfirmTransition("REJECTED")}
                     className="h-10 border-red-400/40 bg-red-400/10 font-mono text-[11px] font-bold text-red-400 uppercase hover:bg-red-400/20 hover:text-red-300"
                   >
                     {isActionSubmitting ? "Memproses..." : "Tolak"}
@@ -620,7 +625,7 @@ export function BookingDetailSheet({
                     type="button"
                     variant="outline"
                     disabled={isActionSubmitting}
-                    onClick={() => handleTransition("CANCELLED")}
+                    onClick={() => setConfirmTransition("CANCELLED")}
                     className="h-10 border-red-400/40 bg-red-400/10 font-mono text-[11px] font-bold text-red-400 uppercase hover:bg-red-400/20"
                   >
                     {isActionSubmitting ? "Memproses..." : "Batalkan"}
@@ -703,6 +708,40 @@ export function BookingDetailSheet({
           </div>
         </div>
       </SheetContent>
+
+      <ConfirmDialog
+        open={Boolean(confirmTransition)}
+        onOpenChange={(next) => {
+          if (!next) setConfirmTransition(null);
+        }}
+        title={
+          confirmTransition === "REJECTED"
+            ? "Tolak Booking Ini?"
+            : "Batalkan Booking Ini?"
+        }
+        description={
+          <>
+            Booking{" "}
+            <span className="font-mono font-bold text-white">
+              {booking.bookingCode}
+            </span>{" "}
+            atas nama{" "}
+            <span className="font-bold text-white">{booking.customerName}</span>{" "}
+            akan ditandai sebagai{" "}
+            {confirmTransition === "REJECTED" ? "Ditolak" : "Dibatalkan"}.
+          </>
+        }
+        confirmLabel={
+          confirmTransition === "REJECTED" ? "Ya, Tolak" : "Ya, Batalkan"
+        }
+        isPending={isActionSubmitting}
+        onConfirm={async () => {
+          if (!confirmTransition) return;
+          const next = confirmTransition;
+          await handleTransition(next);
+          setConfirmTransition(null);
+        }}
+      />
     </Sheet>
   );
 }

@@ -1,6 +1,7 @@
 import { Eye, EyeOff, Pencil, Plus, Star, Trash2 } from "lucide-react";
 import { useMemo, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   Dialog,
@@ -35,6 +36,8 @@ export function AdminTestimonialsPage() {
   const [tab, setTab] = useState<FilterTab>("ALL");
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<TestimonialItem | null>(null);
+  const [deletingItem, setDeletingItem] = useState<TestimonialItem | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [customerName, setCustomerName] = useState("");
   const [carName, setCarName] = useState("");
   const [tripLabel, setTripLabel] = useState("");
@@ -239,7 +242,7 @@ export function AdminTestimonialsPage() {
                   type="button"
                   size="sm"
                   variant="outline"
-                  onClick={() => removeTestimonial(item.id)}
+                  onClick={() => setDeletingItem(item)}
                   className="ml-auto h-8 gap-1 border-red-400/30 bg-red-400/10 font-mono text-[10px] text-red-300 hover:bg-red-400/20"
                 >
                   <Trash2 className="h-3 w-3" aria-hidden="true" />
@@ -367,6 +370,35 @@ export function AdminTestimonialsPage() {
           </form>
         </DialogContent>
       </Dialog>
+
+      <ConfirmDialog
+        open={Boolean(deletingItem)}
+        onOpenChange={(open) => {
+          if (!open) setDeletingItem(null);
+        }}
+        title="Hapus Testimoni?"
+        description={
+          <>
+            Testimoni dari{" "}
+            <span className="font-bold text-white">
+              {deletingItem?.customerName}
+            </span>{" "}
+            akan dihapus permanen.
+          </>
+        }
+        confirmLabel="Ya, Hapus"
+        isPending={isDeleting}
+        onConfirm={async () => {
+          if (!deletingItem) return;
+          setIsDeleting(true);
+          try {
+            await removeTestimonial(deletingItem.id);
+          } finally {
+            setIsDeleting(false);
+            setDeletingItem(null);
+          }
+        }}
+      />
     </div>
   );
 }
