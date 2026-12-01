@@ -114,8 +114,8 @@ export function HeroSection() {
       id="beranda"
       className="relative min-h-[100dvh] overflow-hidden bg-obsidian text-white md:min-h-[680px] lg:min-h-[760px]"
     >
-      {/* Mobile: Upper-half wide Hilux stage under transparent header so full truck silhouette shows above the fold */}
-      <div className="pointer-events-none absolute inset-x-0 top-0 h-[52svh] overflow-hidden md:hidden">
+      {/* Mobile: Full-bleed blurred Hilux background behind upper foreground copy & CTA */}
+      <div className="pointer-events-none absolute inset-0 overflow-hidden md:hidden">
         <div className="hero-mobile-parallax h-full w-full">
           <img
             src="/hero-mobile.webp"
@@ -123,16 +123,12 @@ export function HeroSection() {
             fetchPriority="high"
             width={840}
             height={496}
-            className="hero-mobile-photo h-full w-full object-cover object-[46%_48%]"
+            className="hero-mobile-photo h-full w-full scale-105 object-cover object-center blur-[6px] brightness-75"
           />
         </div>
         <div
           aria-hidden="true"
-          className="absolute inset-x-0 top-0 h-28 bg-gradient-to-b from-obsidian/85 via-obsidian/35 to-transparent"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-obsidian via-obsidian/75 via-45% to-transparent"
+          className="absolute inset-0 bg-gradient-to-b from-obsidian/80 via-obsidian/55 to-obsidian"
         />
       </div>
 
@@ -164,7 +160,7 @@ export function HeroSection() {
       />
 
       {/* Foreground Content */}
-      <div className="relative mx-auto flex min-h-[100dvh] max-w-7xl flex-col justify-end px-5 pb-24 pt-24 sm:px-6 md:min-h-[680px] md:justify-center md:py-24 lg:min-h-[760px] lg:px-8">
+      <div className="relative mx-auto flex min-h-[100dvh] max-w-7xl flex-col justify-start px-5 pt-28 pb-24 sm:px-6 md:min-h-[680px] md:justify-center md:py-24 lg:min-h-[760px] lg:px-8">
         <div className="max-w-xl">
           <div
             data-hero-beam
